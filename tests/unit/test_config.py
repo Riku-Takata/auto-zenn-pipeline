@@ -1,3 +1,4 @@
+import dataclasses
 import re
 from dataclasses import FrozenInstanceError, is_dataclass
 from pathlib import Path
@@ -8,6 +9,7 @@ from auto_zenn_pipeline.config import (
     Config,
     LimitsConfig,
     ModelsConfig,
+    PrivacyConfig,
     load_config,
 )
 from auto_zenn_pipeline.errors import ConfigError
@@ -15,13 +17,10 @@ from auto_zenn_pipeline.errors import ConfigError
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
 VALID_TOML = """[models]
-adr_extraction = "claude-sonnet-5-5"
 article_writing = "claude-sonnet-5-5"
 evaluation = "claude-opus-5-5"
 
 [limits]
-max_log_chars = 300000
-max_output_tokens_adr = 8000
 max_output_tokens_article = 16000
 """
 
@@ -34,18 +33,16 @@ def _write(dest_dir: Path, text: str, filename: str = "pipeline.toml") -> Path:
 
 
 def test_repo_pipeline_toml() -> None:
-    # AC-1
+    # AC-12
     expected = Config(
         models=ModelsConfig(
-            adr_extraction="claude-sonnet-5-5",
             article_writing="claude-sonnet-5-5",
             evaluation="claude-opus-5-5",
         ),
         limits=LimitsConfig(
-            max_log_chars=300000,
-            max_output_tokens_adr=8000,
             max_output_tokens_article=16000,
         ),
+        privacy=PrivacyConfig(exclude_repos=(), deny_terms=()),
     )
     assert load_config(REPO_ROOT / "pipeline.toml") == expected
     assert load_config(Path("pipeline.toml")) == expected
@@ -76,24 +73,30 @@ def test_repo_evaluation_comment() -> None:
 
 
 def test_dataclasses_frozen() -> None:
-    # AC-3
+    # AC-10
     assert is_dataclass(ModelsConfig)
     assert is_dataclass(LimitsConfig)
     assert is_dataclass(Config)
 
-    models = ModelsConfig(adr_extraction="a", article_writing="b", evaluation="c")
+    assert [f.name for f in dataclasses.fields(ModelsConfig)] == [
+        "article_writing",
+        "evaluation",
+    ]
+    assert [f.name for f in dataclasses.fields(LimitsConfig)] == [
+        "max_output_tokens_article"
+    ]
+
+    models = ModelsConfig(article_writing="b", evaluation="c")
     limits = LimitsConfig(
-        max_log_chars=1,
-        max_output_tokens_adr=2,
         max_output_tokens_article=3,
     )
     config = Config(models=models, limits=limits)
 
     with pytest.raises(FrozenInstanceError):
-        models.adr_extraction = "changed"  # type: ignore[misc]
+        models.article_writing = "changed"  # type: ignore[misc]
 
     with pytest.raises(FrozenInstanceError):
-        limits.max_log_chars = 999  # type: ignore[misc]
+        limits.max_output_tokens_article = 999  # type: ignore[misc]
 
     with pytest.raises(FrozenInstanceError):
         config.models = models  # type: ignore[misc]
@@ -122,15 +125,12 @@ def test_invalid_toml(tmp_path: Path) -> None:
         (
             "models",
             """[limits]
-max_log_chars = 300000
-max_output_tokens_adr = 8000
 max_output_tokens_article = 16000
 """,
         ),
         (
             "limits",
             """[models]
-adr_extraction = "claude-sonnet-5-5"
 article_writing = "claude-sonnet-5-5"
 evaluation = "claude-opus-5-5"
 """,
@@ -148,16 +148,13 @@ def test_missing_table(tmp_path: Path, table_name: str, content: str) -> None:
 @pytest.mark.parametrize(
     "line_to_remove,expected_key",
     [
-        ('adr_extraction = "claude-sonnet-5-5"\n', "models.adr_extraction"),
         ('article_writing = "claude-sonnet-5-5"\n', "models.article_writing"),
         ('evaluation = "claude-opus-5-5"\n', "models.evaluation"),
-        ("max_log_chars = 300000\n", "limits.max_log_chars"),
-        ("max_output_tokens_adr = 8000\n", "limits.max_output_tokens_adr"),
         ("max_output_tokens_article = 16000\n", "limits.max_output_tokens_article"),
     ],
 )
 def test_missing_key(tmp_path: Path, line_to_remove: str, expected_key: str) -> None:
-    # AC-8
+    # AC-14
     assert line_to_remove in VALID_TOML
     content = VALID_TOML.replace(line_to_remove, "")
     p = _write(tmp_path, content)
@@ -168,14 +165,14 @@ def test_missing_key(tmp_path: Path, line_to_remove: str, expected_key: str) -> 
 
 @pytest.mark.parametrize(
     "key",
-    ["max_log_chars", "max_output_tokens_adr", "max_output_tokens_article"],
+    ["max_output_tokens_article"],
 )
 @pytest.mark.parametrize(
     "bad_value",
     ['"8000"', "true", "8000.0"],
 )
 def test_limits_wrong_type(tmp_path: Path, key: str, bad_value: str) -> None:
-    # AC-9
+    # AC-15
     content = re.sub(rf"{key}\s*=.*", f"{key} = {bad_value}", VALID_TOML)
     p = _write(tmp_path, content)
     with pytest.raises(ConfigError) as exc_info:
@@ -185,14 +182,14 @@ def test_limits_wrong_type(tmp_path: Path, key: str, bad_value: str) -> None:
 
 @pytest.mark.parametrize(
     "key",
-    ["adr_extraction", "article_writing", "evaluation"],
+    ["article_writing", "evaluation"],
 )
 @pytest.mark.parametrize(
     "bad_value",
     ["123"],
 )
 def test_models_wrong_type(tmp_path: Path, key: str, bad_value: str) -> None:
-    # AC-10
+    # AC-15
     content = re.sub(rf"{key}\s*=.*", f"{key} = {bad_value}", VALID_TOML)
     p = _write(tmp_path, content)
     with pytest.raises(ConfigError) as exc_info:
@@ -202,14 +199,14 @@ def test_models_wrong_type(tmp_path: Path, key: str, bad_value: str) -> None:
 
 @pytest.mark.parametrize(
     "key",
-    ["adr_extraction", "article_writing", "evaluation"],
+    ["article_writing", "evaluation"],
 )
 @pytest.mark.parametrize(
     "bad_value",
     ['""', '"   "', '"claude-sonnet-latest"', '"Claude-Sonnet-LATEST"'],
 )
 def test_models_invalid_name(tmp_path: Path, key: str, bad_value: str) -> None:
-    # AC-11
+    # AC-15
     content = re.sub(rf"{key}\s*=.*", f"{key} = {bad_value}", VALID_TOML)
     p = _write(tmp_path, content)
     with pytest.raises(ConfigError) as exc_info:
@@ -219,14 +216,14 @@ def test_models_invalid_name(tmp_path: Path, key: str, bad_value: str) -> None:
 
 @pytest.mark.parametrize(
     "key",
-    ["max_log_chars", "max_output_tokens_adr", "max_output_tokens_article"],
+    ["max_output_tokens_article"],
 )
 @pytest.mark.parametrize(
     "bad_value",
     ["0", "-1"],
 )
 def test_limits_non_positive(tmp_path: Path, key: str, bad_value: str) -> None:
-    # AC-12
+    # AC-15
     content = re.sub(rf"{key}\s*=.*", f"{key} = {bad_value}", VALID_TOML)
     p = _write(tmp_path, content)
     with pytest.raises(ConfigError) as exc_info:

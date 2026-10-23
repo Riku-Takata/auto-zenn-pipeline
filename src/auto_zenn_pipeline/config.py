@@ -16,15 +16,12 @@ class PrivacyConfig:
 
 @dataclass(frozen=True)
 class ModelsConfig:
-    adr_extraction: str
     article_writing: str
     evaluation: str
 
 
 @dataclass(frozen=True)
 class LimitsConfig:
-    max_log_chars: int
-    max_output_tokens_adr: int
     max_output_tokens_article: int
 
 
@@ -104,13 +101,10 @@ def load_config(path: Path) -> Config:
     limits_table = _table(data, "limits")
 
     models = ModelsConfig(
-        adr_extraction=_model_name(models_table, "adr_extraction"),
         article_writing=_model_name(models_table, "article_writing"),
         evaluation=_model_name(models_table, "evaluation"),
     )
     limits = LimitsConfig(
-        max_log_chars=_positive_int(limits_table, "max_log_chars"),
-        max_output_tokens_adr=_positive_int(limits_table, "max_output_tokens_adr"),
         max_output_tokens_article=_positive_int(
             limits_table, "max_output_tokens_article"
         ),

@@ -17,13 +17,10 @@ from auto_zenn_pipeline.errors import ConfigError
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
 BASE_TOML = """[models]
-adr_extraction = "claude-sonnet-5-5"
 article_writing = "claude-sonnet-5-5"
 evaluation = "claude-opus-5-5"
 
 [limits]
-max_log_chars = 300000
-max_output_tokens_adr = 8000
 max_output_tokens_article = 16000
 """
 
@@ -52,13 +49,10 @@ def test_privacy_config_defaults_and_frozen() -> None:
 def test_config_without_privacy_arg() -> None:
     # AC-1
     models = ModelsConfig(
-        adr_extraction="claude-sonnet-5-5",
         article_writing="claude-sonnet-5-5",
         evaluation="claude-opus-5-5",
     )
     limits = LimitsConfig(
-        max_log_chars=300000,
-        max_output_tokens_adr=8000,
         max_output_tokens_article=16000,
     )
     config = Config(models=models, limits=limits)

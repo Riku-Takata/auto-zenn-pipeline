@@ -1,4 +1,4 @@
-"""Publishing: remote checks, PR body, and the publish flow for sessions and articles."""
+"""Publishing articles: remote checks and the publish flow per slug."""
 
 import contextlib
 import json
@@ -9,21 +9,16 @@ from datetime import datetime
 from pathlib import Path
 
 from auto_zenn_pipeline.errors import AlreadyGeneratedError, PublishError
-from auto_zenn_pipeline.models import Adr, SourceBundle
+from auto_zenn_pipeline.models import SourceBundle
 from auto_zenn_pipeline.runner import CommandResult, CommandRunner
-from auto_zenn_pipeline.session import SessionRef
 
 __all__ = [
     "CommandRunner",
     "PublishResult",
     "article_branch_exists",
-    "build_pr_body",
     "build_sources_json",
     "draft_tag_exists",
-    "publish",
     "publish_article",
-    "remote_branch_exists",
-    "remote_tag_exists",
 ]
 
 
@@ -47,14 +42,6 @@ def _run_at(
     return res
 
 
-def _run(
-    session: SessionRef,
-    runner: CommandRunner,
-    args: list[str],
-) -> CommandResult:
-    return _run_at(session.repo_root, session.name, runner, args)
-
-
 def _ls_remote_exists_at(
     cwd: Path,
     label: str,
@@ -67,42 +54,6 @@ def _ls_remote_exists_at(
     if res.returncode == 2:
         return False
     raise PublishError(session=label, command=" ".join(args))
-
-
-def _ls_remote_exists(
-    session: SessionRef,
-    args: list[str],
-    runner: CommandRunner,
-) -> bool:
-    return _ls_remote_exists_at(session.repo_root, session.name, args, runner)
-
-
-def remote_branch_exists(session: SessionRef, runner: CommandRunner) -> bool:
-    args = [
-        "git",
-        "ls-remote",
-        "--exit-code",
-        "--heads",
-        "origin",
-        f"refs/heads/article/{session.name}",
-    ]
-    return _ls_remote_exists(session, args, runner)
-
-
-def remote_tag_exists(
-    session: SessionRef,
-    tag: str,
-    runner: CommandRunner,
-) -> bool:
-    args = [
-        "git",
-        "ls-remote",
-        "--exit-code",
-        "--tags",
-        "origin",
-        f"refs/tags/{tag}",
-    ]
-    return _ls_remote_exists(session, args, runner)
 
 
 def article_branch_exists(
@@ -135,34 +86,6 @@ def draft_tag_exists(
         f"refs/tags/draft/{slug}",
     ]
     return _ls_remote_exists_at(repo_root, slug, args, runner)
-
-
-def build_pr_body(
-    session: SessionRef,
-    slug: str,
-    adr: Adr,
-    article_model: str,
-) -> str:
-    lines: list[str] = [
-        "## Draft",
-        f"- Session: `raw_logs/{session.name}`",
-        f"- Slug: `{slug}`",
-        f"- Tag: `draft/{slug}`",
-        f"- Models: ADR extraction `{adr.model}`, article `{article_model}`",
-        "",
-        "## ADR summary",
-        f"- Decision: {adr.decision.choice}",
-        "- Options:",
-    ]
-    for opt in adr.options:
-        lines.append(f"  - {opt.name}")
-    lines.extend(
-        [
-            "",
-            "マージすると公開されます(published: true)",
-        ]
-    )
-    return "\n".join(lines) + "\n"
 
 
 def _publish_files(
@@ -252,27 +175,6 @@ def _publish_files(
         tag=tag,
         commit_sha=commit_sha,
         pr_url=pr_url,
-    )
-
-
-def publish(
-    session: SessionRef,
-    slug: str,
-    files: dict[str, str],
-    pr_title: str,
-    pr_body: str,
-    runner: CommandRunner,
-) -> PublishResult:
-    return _publish_files(
-        cwd=session.repo_root,
-        label=session.name,
-        branch=f"article/{session.name}",
-        tag=f"draft/{slug}",
-        files=files,
-        commit_message=f"draft: {slug} ({session.name})",
-        pr_title=pr_title,
-        pr_body=pr_body,
-        runner=runner,
     )
 
 

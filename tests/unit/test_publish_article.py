@@ -62,9 +62,7 @@ def _git(cwd: Path, *args: str) -> str:
     return res.stdout.strip()
 
 
-def _setup(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> tuple[Path, Path]:
+def _setup(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[Path, Path]:
     monkeypatch.setenv("GIT_AUTHOR_NAME", "Tester")
     monkeypatch.setenv("GIT_AUTHOR_EMAIL", "test@example.com")
     monkeypatch.setenv("GIT_COMMITTER_NAME", "Tester")
@@ -135,7 +133,9 @@ def test_importable() -> None:
     assert callable(build_sources_json)
 
 
-def test_publish_article_success(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_publish_article_success(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     # AC-2 ~ AC-10
     repo_dir, origin_dir = _setup(tmp_path, monkeypatch)
     main_sha = _git(repo_dir, "rev-parse", "HEAD")
