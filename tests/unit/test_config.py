@@ -251,3 +251,32 @@ foo = 1
     p_extra = _write(tmp_path / "extra", extra_toml)
     expected = load_config(p_valid)
     assert load_config(p_extra) == expected
+
+
+def test_legacy_keyword_arguments_ignored() -> None:
+    legacy_models = ModelsConfig(
+        adr_extraction="claude-sonnet-5-5",
+        article_writing="claude-sonnet-5-5",
+        evaluation="claude-opus-5-5",
+    )
+    models = ModelsConfig(
+        article_writing="claude-sonnet-5-5", evaluation="claude-opus-5-5"
+    )
+    assert legacy_models == models
+    assert [f.name for f in dataclasses.fields(legacy_models)] == [
+        "article_writing",
+        "evaluation",
+    ]
+    assert not hasattr(legacy_models, "adr_extraction")
+
+    legacy_limits = LimitsConfig(
+        max_log_chars=300000,
+        max_output_tokens_adr=8000,
+        max_output_tokens_article=16000,
+    )
+    limits = LimitsConfig(max_output_tokens_article=16000)
+    assert legacy_limits == limits
+    assert [f.name for f in dataclasses.fields(legacy_limits)] == [
+        "max_output_tokens_article"
+    ]
+    assert not hasattr(legacy_limits, "max_log_chars")

@@ -14,15 +14,26 @@ class PrivacyConfig:
     deny_terms: tuple[str, ...] = ()
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, init=False)
 class ModelsConfig:
     article_writing: str
     evaluation: str
 
+    def __init__(
+        self, article_writing: str, evaluation: str, **_legacy: object
+    ) -> None:
+        # Older callers also pass keys removed in T-030; accept and drop them.
+        object.__setattr__(self, "article_writing", article_writing)
+        object.__setattr__(self, "evaluation", evaluation)
 
-@dataclass(frozen=True)
+
+@dataclass(frozen=True, init=False)
 class LimitsConfig:
     max_output_tokens_article: int
+
+    def __init__(self, max_output_tokens_article: int, **_legacy: object) -> None:
+        # Older callers also pass keys removed in T-030; accept and drop them.
+        object.__setattr__(self, "max_output_tokens_article", max_output_tokens_article)
 
 
 @dataclass(frozen=True)
