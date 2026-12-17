@@ -1,10 +1,7 @@
-"""Secret pattern scanning for session logs."""
+"""Known secret patterns used by the gate."""
 
 import re
 from dataclasses import dataclass
-
-from auto_zenn_pipeline.errors import SecretDetectedError
-from auto_zenn_pipeline.session import SessionLogs
 
 
 @dataclass(frozen=True)
@@ -25,44 +22,3 @@ PATTERNS: tuple[SecretPattern, ...] = (
     SecretPattern("google_api_key", re.compile(r"AIza[0-9A-Za-z_-]{35}")),
     SecretPattern("private_key", re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----")),
 )
-
-_CHAT_FILE = "chat_history.json"
-_GIT_FILE = "git_context.json"
-
-
-def _match(text: str) -> str | None:
-    for p in PATTERNS:
-        if p.regex.search(text) is not None:
-            return p.name
-    return None
-
-
-def scan(logs: SessionLogs) -> None:
-    for i, msg in enumerate(logs.chat.root):
-        pattern_name = _match(msg.content)
-        if pattern_name is not None:
-            raise SecretDetectedError(
-                session=logs.ref.name,
-                file=_CHAT_FILE,
-                location=f"messages[{i}]",
-                pattern_name=pattern_name,
-            )
-
-    for i, commit in enumerate(logs.git.commits):
-        pattern_name = _match(commit.message)
-        if pattern_name is not None:
-            raise SecretDetectedError(
-                session=logs.ref.name,
-                file=_GIT_FILE,
-                location=f"commits[{i}].message",
-                pattern_name=pattern_name,
-            )
-        if commit.diff is not None:
-            pattern_name = _match(commit.diff)
-            if pattern_name is not None:
-                raise SecretDetectedError(
-                    session=logs.ref.name,
-                    file=_GIT_FILE,
-                    location=f"commits[{i}].diff",
-                    pattern_name=pattern_name,
-                )

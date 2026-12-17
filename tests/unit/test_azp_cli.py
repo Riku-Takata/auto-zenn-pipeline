@@ -229,6 +229,21 @@ def test_argument_errors_exit_2(argv: list[str]) -> None:
     assert exc_info.value.code == 2
 
 
+@pytest.mark.parametrize(
+    "argv",
+    [
+        ["--session", "x", "--no-publish"],
+        ["--before", "a" * 40, "--after", "b" * 40],
+    ],
+)
+def test_legacy_options_exit_2(argv: list[str]) -> None:
+    fake_llm = FakeLlm(draft=_make_draft())
+    with pytest.raises(SystemExit) as exc_info:
+        main(argv, llm=fake_llm)
+    assert exc_info.value.code == 2
+    assert fake_llm.call_count == 0
+
+
 def test_gate_prints_removed_ids_and_reasons(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

@@ -17,13 +17,10 @@ def make_config(
 ) -> Config:
     return Config(
         models=ModelsConfig(
-            adr_extraction="claude-sonnet-5-5",
             article_writing="claude-sonnet-5-5",
             evaluation="claude-opus-5-5",
         ),
         limits=LimitsConfig(
-            max_log_chars=300000,
-            max_output_tokens_adr=8000,
             max_output_tokens_article=16000,
         ),
         privacy=PrivacyConfig(

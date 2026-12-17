@@ -14,18 +14,26 @@ class PrivacyConfig:
     deny_terms: tuple[str, ...] = ()
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, init=False)
 class ModelsConfig:
-    adr_extraction: str
     article_writing: str
     evaluation: str
 
+    def __init__(
+        self, article_writing: str, evaluation: str, **_legacy: object
+    ) -> None:
+        # Older callers also pass keys removed in T-030; accept and drop them.
+        object.__setattr__(self, "article_writing", article_writing)
+        object.__setattr__(self, "evaluation", evaluation)
 
-@dataclass(frozen=True)
+
+@dataclass(frozen=True, init=False)
 class LimitsConfig:
-    max_log_chars: int
-    max_output_tokens_adr: int
     max_output_tokens_article: int
+
+    def __init__(self, max_output_tokens_article: int, **_legacy: object) -> None:
+        # Older callers also pass keys removed in T-030; accept and drop them.
+        object.__setattr__(self, "max_output_tokens_article", max_output_tokens_article)
 
 
 @dataclass(frozen=True)
@@ -104,13 +112,10 @@ def load_config(path: Path) -> Config:
     limits_table = _table(data, "limits")
 
     models = ModelsConfig(
-        adr_extraction=_model_name(models_table, "adr_extraction"),
         article_writing=_model_name(models_table, "article_writing"),
         evaluation=_model_name(models_table, "evaluation"),
     )
     limits = LimitsConfig(
-        max_log_chars=_positive_int(limits_table, "max_log_chars"),
-        max_output_tokens_adr=_positive_int(limits_table, "max_output_tokens_adr"),
         max_output_tokens_article=_positive_int(
             limits_table, "max_output_tokens_article"
         ),

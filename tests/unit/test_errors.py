@@ -15,20 +15,20 @@ from auto_zenn_pipeline.errors import (
 
 ERROR_CASES: list[tuple[type[PipelineError], dict[str, Any]]] = [
     (ConfigError, {"key": "models.adr"}),
-    (SessionError, {"session": "raw_logs/s1", "file": "session.json"}),
+    (SessionError, {"session": "s1", "file": "session.json"}),
     (
         SecretDetectedError,
         {
-            "session": "raw_logs/s1",
+            "session": "s1",
             "file": "session.json",
             "location": "line 10",
             "pattern_name": "api_key",
         },
     ),
-    (LogTooLargeError, {"session": "raw_logs/s1", "size": 300, "limit": 200}),
-    (LlmOutputError, {"session": "raw_logs/s1", "step": "summarize"}),
-    (AlreadyGeneratedError, {"session": "raw_logs/s1", "ref": "commit-123"}),
-    (PublishError, {"session": "raw_logs/s1", "command": "zenn preview"}),
+    (LogTooLargeError, {"session": "s1", "size": 300, "limit": 200}),
+    (LlmOutputError, {"session": "s1", "step": "summarize"}),
+    (AlreadyGeneratedError, {"session": "s1", "ref": "commit-123"}),
+    (PublishError, {"session": "s1", "command": "zenn preview"}),
 ]
 
 
@@ -58,8 +58,8 @@ def test_positional_attributes(
 
 
 def test_session_error_file_none() -> None:
-    exc = SessionError(session="raw_logs/s1", file=None)
-    assert exc.session == "raw_logs/s1"
+    exc = SessionError(session="s1", file=None)
+    assert exc.session == "s1"
     assert exc.file is None
 
 

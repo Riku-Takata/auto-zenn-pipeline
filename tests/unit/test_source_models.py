@@ -189,9 +189,6 @@ def test_candidates_empty() -> None:
 
 def test_export_keys_include_new() -> None:
     assert set(export_json_schemas()) == {
-        "chat_history.schema.json",
-        "git_context.schema.json",
-        "adr.schema.json",
         "source_bundle.schema.json",
         "candidates.schema.json",
     }
