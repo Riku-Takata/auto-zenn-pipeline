@@ -95,9 +95,7 @@ def _write_bundle(tmp_path: Path, items: list[SourceItem]) -> Path:
     return path
 
 
-def _write_source(
-    sources: Path, slug: str, topic: str, item_ids: list[str]
-) -> None:
+def _write_source(sources: Path, slug: str, topic: str, item_ids: list[str]) -> None:
     sources.mkdir(parents=True, exist_ok=True)
     (sources / f"{slug}.json").write_text(
         json.dumps(
@@ -222,7 +220,9 @@ def test_ac7_written_articles_in_user(tmp_path: Path) -> None:
 
 
 def test_ac8_unknown_or_gated_ids_dropped(tmp_path: Path) -> None:
-    bundle = _write_bundle(tmp_path, [_item("A"), _item("B"), _item("C", confidential=True)])
+    bundle = _write_bundle(
+        tmp_path, [_item("A"), _item("B"), _item("C", confidential=True)]
+    )
     cands = CandidateList(
         candidates=[
             _cand("UNKNOWN_CAND", ["A", "ZZZ"]),
